@@ -1,125 +1,116 @@
 # 🔐 Projeto de Testes de Segurança com Kali Linux, Medusa e Metasploitable 2
 
- Visão Geral
+## 📌 Visão Geral
 
-Este projeto demonstra, na prática, a execução de ataques de força bruta em um ambiente controlado utilizando o Kali Linux e a ferramenta Medusa.
+Neste projeto, realizei alguns testes de segurança em um ambiente controlado usando o Kali Linux como máquina atacante e o Metasploitable 2 como alvo vulnerável.
 
-O objetivo é compreender vulnerabilidades comuns em serviços de autenticação e propor medidas de mitigação.
+A proposta foi entender, na prática, como funcionam ataques de força bruta em diferentes serviços e o quanto sistemas mal configurados podem ser facilmente explorados.
 
 ---
 
 ##  Objetivos
 
-* Simular ataques de força bruta em diferentes serviços
-* Utilizar ferramentas de segurança ofensiva
-* Realizar enumeração de serviços
-* Documentar processos técnicos
-* Criar portfólio no GitHub
+* Simular ataques de força bruta
+* Utilizar ferramentas como Medusa no Kali Linux
+* Entender falhas de autenticação
+* Praticar enumeração de serviços
+* Documentar todo o processo de forma clara
 
 ---
 
-##  Ambiente de Laboratório
-Máquina           Função    IP             
+##  Ambiente
 
- Kali Linux        Atacante  192.168.56.X   
-Metasploitable 2 | Alvo     | 192.168.56.  
+O laboratório foi montado no VirtualBox com duas máquinas virtuais:
 
- VirtualBox com rede **Host-Only**
+* Kali Linux (atacante)
+* Metasploitable 2 (alvo)
 
+As duas foram configuradas em rede interna (Host-Only), permitindo a comunicação entre elas.
 
+---
 
- Metodologia
+## 🔍 Como foi feito
 
-1. Identificação de serviços ativos
-2. Enumeração de informações
-3. Execução de ataques de força bruta
-4. Validação de acesso
-5. Análise de vulnerabilidades
+O fluxo seguido durante os testes foi:
+
+1. Identificar serviços ativos
+2. Coletar informações do alvo (enumeração)
+3. Testar credenciais com brute force
+4. Validar acessos encontrados
+5. Analisar os riscos envolvidos
 
 ---
 
 #  Ataque 1 — FTP Brute Force
 
-## 📌 Objetivo
+##  Objetivo
 
-Descobrir credenciais de acesso via FTP.
+Descobrir usuário e senha válidos no serviço FTP.
 
-## 🧪 Comando
+## 🧪 Comando utilizado
 
 ```bash
 medusa -h 192.168.56.102 -U users.txt -P pass.txt -M ftp
 ```
 
-## 📷 Evidência
+## ✅ Resultado
 
-![FTP](images/ftp.png)
+Com uma wordlist simples, foi possível encontrar credenciais válidas. Isso mostra como serviços expostos e sem proteção contra múltiplas tentativas são vulneráveis.
 
+---
 
-
-Credenciais válidas identificadas com sucesso.
-
-
-
-# 🌐 Ataque 2 — DVWA (Login Web)
+#  Ataque 2 — DVWA (Login Web)
 
 ## 📌 Objetivo
 
-Automatizar tentativas de login via formulário web.
+Automatizar tentativas de login em um formulário web vulnerável.
 
-## 🧪 Comando
+## 🧪 Comando utilizado
 
 ```bash
-medusa -h 192.168.56.102 -u admin -P pass.txt -M http \
+medusa -h 192.168.xx.xxx -u admin -P pass.txt -M http \
 -m PAGE:'/dvwa/login.php' \
 -m FORM:'username=^USER^&password=^PASS^&Login=Login' \
 -m FAIL='Login failed'
 ```
 
-## 📷 Evidência
+##  Resultado
 
-![DVWA](images/dvwa.png)
-
-## ✅ Resultado
-
-Senha válida identificada:
-
-```
-password
-```
-
-## ⚠️ Observação
-
-Durante os testes, foram identificados falsos positivos devido à resposta semelhante do servidor.
+Foi possível identificar a senha correta do usuário `admin` utilizando brute force.
+Durante os testes, também percebi que a ferramenta pode apresentar falsos positivos dependendo da resposta da aplicação, o que exige validação manual.
 
 ---
 
-# 🖧 Ataque 3 — SMB Enumeração + Password Spraying
+# 🖧 Ataque 3 — SMB (Enumeração + Testes)
 
-## 📌 Objetivo
+## Objetivo
 
-Identificar usuários e testar credenciais via SMB.
+Coletar informações sobre usuários e verificar acessos via SMB.
 
-## 🔎 Enumeração
-
-```bash
-enum4linux -a 192.168.56.102
-```
-
-## 🔐 Teste de acesso
+## Enumeração
 
 ```bash
-smbclient -L //192.168.56.102 -N
+enum4linux -a 192.168.xx.xxx
+```
+  Teste de acesso
+
+```bash
+smbclient -L //192.168.xx.xxx -N
 ```
 
-## 📷 Evidência
+  Evidência
 
-![SMB](images/smb.png)
 
----
 
-# 📂 Wordlists
+##  Resultado
 
-## 🔑 Senhas
+Foi possível identificar usuários e compartilhamentos disponíveis. Essas informações podem ser utilizadas em ataques posteriores, como brute force ou password spraying.
+
+
+
+#  Wordlists utilizadas
+
+### Senhas (`pass.txt`)
 
 ```
 123456
@@ -127,7 +118,7 @@ password
 teste
 ```
 
-## 👤 Usuários
+### Usuários (`users.txt`)
 
 ```
 admin
@@ -135,40 +126,27 @@ msfadmin
 user
 ```
 
----
 
-# ⚠️ Vulnerabilidades Identificadas
+#  O que aprendi
 
-* Senhas fracas
-* Ausência de bloqueio por tentativas
-* Serviços expostos (FTP, SMB)
-* Falta de proteção contra brute force
+Esse projeto ajudou bastante a entender:
 
- 🛡️ Recomendações de Segurança
-
-* Implementar políticas de senha forte
-* Limitar tentativas de login
-* Utilizar autenticação multifator (MFA)
-* Monitorar logs de acesso
-* Restringir serviços desnecessários
+* Como funciona brute force na prática
+* Diferença entre tentativa e sucesso real
+* Importância da enumeração antes do ataque
+* Como documentar um teste técnico
 
 
 
-## SMB
+#  Conclusão
 
-![SMB](images/smb.png)
+Mesmo em um ambiente simples, já dá pra ver como falhas básicas podem comprometer um sistema.
+Esse tipo de prática ajuda muito a enxergar a segurança não só do lado do ataque, mas também da defesa.
 
- 📚 Aprendizados
 
-* Funcionamento de ataques de força bruta
-* Uso do Medusa para auditoria
-* Enumeração de serviços SMB
-* Importância da segurança em autenticação
 
- Conclusão
+#  Autor
 
-O projeto demonstrou como vulnerabilidades simples podem ser exploradas e reforçou a importância de boas práticas de segurança.
-
- Autor
+Taynara Sales
 
 Taynara Sales
